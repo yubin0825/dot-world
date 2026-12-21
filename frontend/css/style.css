@@ -1,0 +1,13 @@
+body {
+    margin: 0;
+    background-color: #222;
+    color: #fff;
+    font-family: sans-serif;
+    text-align: center;
+}
+
+#game {
+    background-color: #000;
+    /* 도트 그림이 흐릿해지지 않게 */
+    image-rendering: pixelated;
+}
