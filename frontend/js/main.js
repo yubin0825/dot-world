@@ -11,6 +11,9 @@ const playerImg=new Image();
 playerImg.src='assets/characters/player.png';
 
 // ===== 3. 캐릭터 정보 =====
+let mapWidth=640;    // 배경이 로드되면 실제 크기로 바뀜
+let mapHeight=480;
+
 const player={
     x: 300,       // 가로 위치
     y: 220,       // 세로 위치
@@ -36,17 +39,27 @@ function update() {
     if (keys['ArrowLeft'])  player.x-=player.speed;
     if (keys['ArrowRight']) player.x+=player.speed;
 
-    // 화면 밖으로 못 나가게
+    // 맵 밖으로 못 나가게
     if (player.x < 0) player.x=0;
     if (player.y < 0) player.y=0;
-    if (player.x > canvas.width-player.size)  player.x=canvas.width-player.size;
-    if (player.y > canvas.height-player.size) player.y=canvas.height-player.size;
+    if (player.x > mapWidth-player.size)  player.x=mapWidth-player.size;
+    if (player.y > mapHeight-player.size) player.y=mapHeight-player.size;
 }
 
 // ===== 6. 화면 그리기 =====
 function draw() {
-    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);                // 배경
-    ctx.drawImage(playerImg, player.x, player.y, player.size, player.size); // 캐릭터
+    // 카메라 위치 : 캐릭터가 화면 가운데 오도록
+    let camX=player.x+player.size/2-canvas.width/2;
+    let camY=player.y+player.size/2-canvas.height/2;
+
+    // 카메라가 맵 밖을 비추지 않게
+    if (camX < 0) camX=0;
+    if (camY < 0) camY=0;
+    if (camX > mapWidth-canvas.width)   camX=mapWidth-canvas.width;
+    if (camY > mapHeight-canvas.height) camY=mapHeight-canvas.height;
+
+    ctx.drawImage(bgImg, -camX, -camY);                                                  // 배경을 카메라만큼 반대로 밀어서 그림
+    ctx.drawImage(playerImg, player.x-camX, player.y-camY, player.size, player.size);    // 캐릭터도 화면 기준 위치로
 }
 
 // ===== 7. 게임 루프 =====
@@ -56,7 +69,8 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);   // 다음 화면에서 또 실행 (1초에 약 60번)
 }
 
-// 이미지가 다 로드되면 시작
-playerImg.onload=function() {
+bgImg.onload=function() {
+    mapWidth=bgImg.width;     // 배경 원래 크기 = 맵 크기
+    mapHeight=bgImg.height;
     gameLoop();
 };
