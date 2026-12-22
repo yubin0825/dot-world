@@ -4,8 +4,13 @@ const ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;   // 도트 그림을 크게 그려도 흐려지지 않게
 
 // ===== 2. 이미지 불러오기 =====
-const bgImg=new Image();
-bgImg.src='assets/background.png';
+// 타일맵
+const TILE=16;      // 타일 원래 크기
+const SCALE=1;      // 화면에 3배로 키워서 그리기 (16 -> 48)
+let map=null;       // 맵 JSON이 들어갈 변수
+
+const tilesetImg=new Image();
+tilesetImg.src='assets/tiles/tilemap_packed.png';
 
 // 방향별 캐릭터 이미지
 const playerImgs={
@@ -20,7 +25,7 @@ playerImgs.left.src='assets/characters/player_left.png';
 playerImgs.right.src='assets/characters/player_right.png';
 
 // ===== 3. 캐릭터 정보 =====
-let mapWidth=640;    // 배경이 로드되면 실제 크기로 바뀜
+let mapWidth=640;   // 맵 JSON이 로드되면 실제 크기로 바뀜
 let mapHeight=480;
 
 const player={
@@ -56,6 +61,31 @@ function update() {
     if (player.y > mapHeight-player.size) player.y=mapHeight-player.size;
 }
 
+function drawMap(camX, camY) {
+    const tileset=map.tilesets[0];
+    const columns=tileset.columns;        // 타일셋 그림 한 줄에 타일이 몇 개인지
+    const size=TILE*SCALE;                // 화면에 그릴 타일 크기 (48)
+
+    for (const layer of map.layers) {     // ground -> objects 순서로
+        for (let row=0; row < map.height; row++) {
+            for (let col=0; col < map.width; col++) {
+                const gid=layer.data[row*map.width+col];   // 이 칸에 찍힌 타일 번호
+                if (gid === 0) continue;                    // 0 = 빈 칸
+
+                const id=gid-tileset.firstgid;              // 타일셋 안에서 몇 번째 타일인지
+                const sx=(id % columns)*TILE;               // 타일셋 그림에서 잘라올 위치
+                const sy=Math.floor(id/columns)*TILE;
+
+                ctx.drawImage(
+                    tilesetImg,
+                    sx, sy, TILE, TILE,                     // 타일셋에서 잘라올 부분
+                    col*size-camX, row*size-camY, size, size   // 화면에 그릴 위치와 크기
+                );
+            }
+        }
+    }
+}
+
 // ===== 6. 화면 그리기 =====
 function draw() {
     // 카메라 위치 : 캐릭터가 화면 가운데 오도록
@@ -69,19 +99,22 @@ function draw() {
     if (camY > mapHeight-canvas.height) camY=mapHeight-canvas.height;
 
     const img=playerImgs[player.dir];   // 지금 방향의 그림 고르기
-
-    ctx.drawImage(bgImg, -camX, -camY);                                                  // 배경을 카메라만큼 반대로 밀어서 그림
+    
+    drawMap(camX, camY);
     ctx.drawImage(img, player.x-camX, player.y-camY, player.size, player.size);}
 
 // ===== 7. 게임 루프 =====
 function gameLoop() {
-    update();                          // 위치 계산
-    draw();                            // 그리기
-    requestAnimationFrame(gameLoop);   // 다음 화면에서 또 실행 (1초에 약 60번)
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
 }
 
-bgImg.onload=function() {
-    mapWidth=bgImg.width;     // 배경 원래 크기 = 맵 크기
-    mapHeight=bgImg.height;
-    gameLoop();
-};
+fetch('maps/town.json')
+    .then(res => res.json())
+    .then(data => {
+        map=data;
+        mapWidth=map.width*TILE*SCALE;
+        mapHeight=map.height*TILE*SCALE;
+        gameLoop();
+    });
