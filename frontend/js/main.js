@@ -7,8 +7,17 @@ ctx.imageSmoothingEnabled=false;   // 도트 그림을 크게 그려도 흐려�
 const bgImg=new Image();
 bgImg.src='assets/background.png';
 
-const playerImg=new Image();
-playerImg.src='assets/characters/player.png';
+// 방향별 캐릭터 이미지
+const playerImgs={
+    down: new Image(),
+    up: new Image(),
+    left: new Image(),
+    right: new Image()
+};
+playerImgs.down.src='assets/characters/player_down.png';
+playerImgs.up.src='assets/characters/player_up.png';
+playerImgs.left.src='assets/characters/player_left.png';
+playerImgs.right.src='assets/characters/player_right.png';
 
 // ===== 3. 캐릭터 정보 =====
 let mapWidth=640;    // 배경이 로드되면 실제 크기로 바뀜
@@ -18,7 +27,8 @@ const player={
     x: 300,       // 가로 위치
     y: 220,       // 세로 위치
     size: 16,     // 화면에 그릴 크기 (16x16 그림을 3배로)
-    speed: 2      // 한 번에 움직이는 픽셀 수
+    speed: 2,      // 한 번에 움직이는 픽셀 수
+    dir: 'down'      // 지금 바라보는 방향 (처음엔 정면)
 };
 
 // ===== 4. 키보드 입력 =====
@@ -34,10 +44,10 @@ document.addEventListener('keyup', function(e) {
 
 // ===== 5. 위치 계산 =====
 function update() {
-    if (keys['ArrowUp'])    player.y-=player.speed;
-    if (keys['ArrowDown'])  player.y+=player.speed;
-    if (keys['ArrowLeft'])  player.x-=player.speed;
-    if (keys['ArrowRight']) player.x+=player.speed;
+    if (keys['ArrowUp'])    { player.y-=player.speed; player.dir='up'; }
+    if (keys['ArrowDown'])  { player.y+=player.speed; player.dir='down'; }
+    if (keys['ArrowLeft'])  { player.x-=player.speed; player.dir='left'; }
+    if (keys['ArrowRight']) { player.x+=player.speed; player.dir='right'; }
 
     // 맵 밖으로 못 나가게
     if (player.x < 0) player.x=0;
@@ -58,9 +68,10 @@ function draw() {
     if (camX > mapWidth-canvas.width)   camX=mapWidth-canvas.width;
     if (camY > mapHeight-canvas.height) camY=mapHeight-canvas.height;
 
+    const img=playerImgs[player.dir];   // 지금 방향의 그림 고르기
+
     ctx.drawImage(bgImg, -camX, -camY);                                                  // 배경을 카메라만큼 반대로 밀어서 그림
-    ctx.drawImage(playerImg, player.x-camX, player.y-camY, player.size, player.size);    // 캐릭터도 화면 기준 위치로
-}
+    ctx.drawImage(img, player.x-camX, player.y-camY, player.size, player.size);}
 
 // ===== 7. 게임 루프 =====
 function gameLoop() {
